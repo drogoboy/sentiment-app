@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }} · Sentiment{% endblock %}
+{% block head %}
+<style>
+  .detail-layout { max-width: 960px; margin: 0 auto; }
+
+  /* ── Breadcrumb ── */
+  .breadcrumb {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #b0ada7; margin-bottom: 24px;
+  }
+  .breadcrumb a { color: #7c7971; }
+  .breadcrumb a:hover { color: #2d6a4f; }
+  .breadcrumb-sep { color: #d0cdc7; }
+
+  /* ── Hero ── */
+  .cat-hero {
+    background: #fff; border: 1px solid #e8e6e1;
+    border-radius: 18px; padding: 28px;
+    display: flex; align-items: center; gap: 20px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .hero-icon {
+    width: 64px; height: 64px; border-radius: 18px;
+    background: #e9f2ee; display: flex; align-items: center;
+    justify-content: center; font-size: 30px; flex-shrink: 0;
+  }
+  .hero-info { flex: 1; min-width: 160px; }
+  .hero-title {
+    font-size: 22px; font-weight: 500;
+    letter-spacing: -0.02em; color: #1a1916; margin-bottom: 4px;
+  }
+  .hero-sub { font-size: 14px; color: #7c7971; }
+
+  .hero-stats { display: flex; gap: 28px; }
+  .hero-stat { text-align: center; }
+  .hero-stat-val {
+    font-family: 'DM Mono', monospace; font-size: 22px;
+    font-weight: 500; color: #1a1916; letter-spacing: -0.03em; line-height: 1;
+  }
+  .hero-stat-val.green { color: #2d6a4f; }
+  .hero-stat-label {
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.05em; color: #b0ada7; margin-top: 4px;
+  }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip {
+    font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 500;
+    padding: 6px 14px; border-radius: 100px; border: 1px solid #e8e6e1;
+    background: #fff; color: #7c7971; cursor: pointer; transition: .13s;
+  }
+  .filter-chip:hover { border-color: #b7d9c9; color: #2d6a4f; background: #f4faf7; }
+  .filter-chip.active { background: #2d6a4f; color: #fff; border-color: #2d6a4f; }
+
+  .search-wrap {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid #e8e6e1;
+    border-radius: 10px; padding: 7px 12px; transition: border-color .14s;
+  }
+  .search-wrap:focus-within { border-color: #2d6a4f; box-shadow: 0 0 0 3px rgba(45,106,79,.08); }
+  .search-wrap input {
+    font-family: 'DM Sans', sans-serif; font-size: 13.5px;
+    border: none; background: transparent; outline: none;
+    color: #1a1916; width: 200px;
+  }
+  .search-wrap input::placeholder { color: #c0bdb7; }
+
+  /* ── Table card ── */
+  .table-card {
+    background: #fff; border: 1px solid #e8e6e1;
+    border-radius: 18px; overflow: hidden;
+  }
+
+  .table-meta {
+    padding: 14px 24px; background: #fafaf8;
+    border-bottom: 1px solid #e8e6e1;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-meta-title { font-size: 13px; font-weight: 500; color: #1a1916; }
+  .table-meta-sub   { font-size: 12.5px; color: #b0ada7; }
+
+  /* Column widths */
+  .col-rank    { width: 48px;  flex-shrink: 0; }
+  .col-product { flex: 1;      min-width: 160px; padding-right: 16px !important; }
+  .col-sent    { width: 108px; flex-shrink: 0; }
+  .col-score   { width: 160px; flex-shrink: 0; padding-right: 12px !important; }
+  .col-reviews { width: 90px;  flex-shrink: 0; }
+  .col-trend   { width: 70px;  flex-shrink: 0; }
+
+  .thead {
+    display: flex; align-items: center;
+    padding: 10px 24px; gap: 0;
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.05em; color: #b0ada7;
+  }
+
+  .trow {
+    display: flex; align-items: center;
+    padding: 0 24px; gap: 0;
+    border-bottom: 1px solid #f5f4f1;
+    transition: background 0.12s; cursor: default;
+  }
+  .trow:last-child { border-bottom: none; }
+  .trow:hover { background: #fafaf8; }
+  .trow > div { padding: 14px 0; }
+  .trow.hidden { display: none !important; }
+
+  /* Rank */
+  .rank-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; font-weight: 500;
+    color: #c0bdb7; display: block; text-align: center;
+  }
+  .rank-medal { font-size: 18px; display: block; text-align: center; }
+
+  /* Product */
+  .prod-name { font-size: 14px; font-weight: 500; color: #1a1916; margin-bottom: 2px; letter-spacing: -0.01em; }
+  .prod-brand { font-size: 12px; color: #b0ada7; }
+
+  /* Sentiment badge */
+  .sent-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 500;
+    padding: 4px 11px; border-radius: 100px;
+  }
+  .sent-badge::before {
+    content: ''; width: 6px; height: 6px;
+    border-radius: 50%; flex-shrink: 0;
+  }
+  .s-positive { background: #e9f2ee; color: #2d6a4f; }
+  .s-positive::before { background: #2d6a4f; }
+  .s-negative { background: #fdf0ee; color: #c0392b; }
+  .s-negative::before { background: #c0392b; }
+  .s-neutral  { background: #faf8f0; color: #7c6a3a; }
+  .s-neutral::before  { background: #c9aa6b; }
+
+  /* Score bar */
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-track {
+    flex: 1; height: 7px; background: #f0efeb;
+    border-radius: 100px; overflow: hidden;
+  }
+  .score-fill {
+    height: 100%; border-radius: 100px; width: 0;
+    transition: width 0.7s cubic-bezier(.22,1,.36,1);
+  }
+  .score-pct {
+    font-family: 'DM Mono', monospace; font-size: 12.5px;
+    font-weight: 500; color: #1a1916;
+    min-width: 42px; text-align: right;
+  }
+
+  /* Reviews & trend */
+  .rev-count { font-size: 13px; color: #7c7971; }
+  .trend { font-size: 12.5px; font-weight: 500; }
+  .trend-up { color: #2d6a4f; }
+  .trend-dn { color: #c0392b; }
+  .trend-fl { color: #b0ada7; }
+
+  /* Empty state */
+  .empty-state {
+    padding: 64px 24px; text-align: center;
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 14px; }
+  .empty-title { font-size: 16px; font-weight: 500; color: #1a1916; margin-bottom: 6px; }
+  .empty-sub { font-size: 14px; color: #7c7971; line-height: 1.6; }
+  .empty-code {
+    display: inline-block; font-family: 'DM Mono', monospace;
+    font-size: 12px; background: #f0efeb; padding: 2px 8px;
+    border-radius: 5px; color: #7c7971; margin: 0 2px;
+  }
+
+  /* No-results row */
+  .no-results {
+    padding: 36px 24px; text-align: center;
+    font-size: 13.5px; color: #b0ada7; display: none;
+  }
+
+  @media (max-width: 680px) {
+    .col-reviews, .col-trend { display: none; }
+    .hero-stats { display: none; }
+    .search-wrap input { width: 130px; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="detail-layout">
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a href="{{ url_for('categories.categories_page') }}">Categories</a>
+    <span class="breadcrumb-sep">/</span>
+    <a href="{{ url_for('categories.categories_page') }}">{{ category.group }}</a>
+    <span class="breadcrumb-sep">/</span>
+    <span>{{ category.name }}</span>
+  </div>
+
+  <!-- Hero -->
+  <div class="cat-hero">
+    <div class="hero-icon">{{ category.icon }}</div>
+    <div class="hero-info">
+      <div class="hero-title">{{ category.name }}</div>
+      <div class="hero-sub">{{ category.description }}</div>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-val">{{ products | length }}</div>
+        <div class="hero-stat-label">Products</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val">{{ total_reviews }}</div>
+        <div class="hero-stat-label">Reviews</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val green">
+          {% if products %}{{ products[0].positive_pct | round(0) | int }}%{% else %}—{% endif %}
+        </div>
+        <div class="hero-stat-label">Best score</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="filter-chips">
+      <button class="filter-chip active" onclick="applyFilter('all', this)">All</button>
+      <button class="filter-chip" onclick="applyFilter('positive', this)">Positive</button>
+      <button class="filter-chip" onclick="applyFilter('neutral', this)">Neutral</button>
+      <button class="filter-chip" onclick="applyFilter('negative', this)">Negative</button>
+    </div>
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="color:#b0ada7;flex-shrink:0">
+        <circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M9.5 9.5l2.5 2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <input id="searchInput" type="text" placeholder="Search products…" oninput="applySearch(this.value)">
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card">
+    {% if products %}
+
+    <div class="table-meta">
+      <span class="table-meta-title">Ranked by positive sentiment</span>
+      <span class="table-meta-sub">{{ products | length }} product{% if products | length != 1 %}s{% endif %} · sorted highest first</span>
+    </div>
+
+    <div class="thead">
+      <div class="col-rank">#</div>
+      <div class="col-product">Product</div>
+      <div class="col-sent">Sentiment</div>
+      <div class="col-score">Positive %</div>
+      <div class="col-reviews">Reviews</div>
+      <div class="col-trend">Trend</div>
+    </div>
+
+    <div id="productList">
+      {% for p in products %}
+      <div class="trow"
+           data-sentiment="{{ p.overall_sentiment }}"
+           data-name="{{ p.name | lower }} {{ p.brand | lower }}">
+
+        <!-- Rank -->
+        <div class="col-rank">
+          {% if loop.index == 1 %}
+            <span class="rank-medal">🥇</span>
+          {% elif loop.index == 2 %}
+            <span class="rank-medal">🥈</span>
+          {% elif loop.index == 3 %}
+            <span class="rank-medal">🥉</span>
+          {% else %}
+            <span class="rank-num">{{ loop.index }}</span>
+          {% endif %}
+        </div>
+
+        <!-- Product -->
+        <div class="col-product">
+          <div class="prod-name">{{ p.name }}</div>
+          <div class="prod-brand">{{ p.brand }}</div>
+        </div>
+
+        <!-- Sentiment badge -->
+        <div class="col-sent">
+          <span class="sent-badge s-{{ p.overall_sentiment }}">
+            {{ p.overall_sentiment | title }}
+          </span>
+        </div>
+
+        <!-- Score bar -->
+        <div class="col-score">
+          <div class="score-bar-wrap">
+            <div class="score-track">
+              <div class="score-fill"
+                   data-width="{{ p.positive_pct }}"style="background:{% if p.overall_sentiment == 'positive' %}#2d6a4f{% elif p.overall_sentiment == 'negative' %}#c0392b{% else %}#c9aa6b{% endif %}">
+              </div>
+            </div>
+            <span class="score-pct">{{ p.positive_pct | round(1) }}%</span>
+          </div>
+        </div>
+
+        <!-- Review count -->
+        <div class="col-reviews">
+          <span class="rev-count">{{ p.review_count }}</span>
+        </div>
+
+        <!-- Trend -->
+        <div class="col-trend">
+          {% if p.trend > 0 %}
+            <span class="trend trend-up">↑ {{ p.trend }}%</span>
+          {% elif p.trend < 0 %}
+            <span class="trend trend-dn">↓ {{ p.trend | abs }}%</span>
+          {% else %}
+            <span class="trend trend-fl">—</span>
+          {% endif %}
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="no-results" id="noResults">No products match your filter.</div>
+
+    {% else %}
+
+    <div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">No products in this category yet</div>
+      <div class="empty-sub">
+        Insert a document into MongoDB with
+        <span class="empty-code">category: "{{ category.slug }}"</span>
+        to see it listed here.
+      </div>
+    </div>
+
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  // Animate score bars on page load
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.score-fill[data-width]').forEach(el => {
+      const target = el.dataset.width;
+      el.style.width = '0';
+      setTimeout(() => { el.style.width = target + '%'; }, 120);
+    });
+  });
+
+  let currentFilter = 'all';
+  let currentSearch = '';
+
+  function applyFilter(sentiment, btn) {
+    currentFilter = sentiment;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderRows();
+  }
+
+  function applySearch(q) {
+    currentSearch = q.toLowerCase().trim();
+    renderRows();
+  }
+
+  function renderRows() {
+    const rows = document.querySelectorAll('#productList .trow');
+    let visible = 0;
+
+    rows.forEach(row => {
+      const sentMatch   = currentFilter === 'all' || row.dataset.sentiment === currentFilter;
+      const searchMatch = !currentSearch || row.dataset.name.includes(currentSearch);
+      const show        = sentMatch && searchMatch;
+      row.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+
+    // Show/hide "no results" message
+    const noResults = document.getElementById('noResults');
+    if (noResults) noResults.style.display = visible === 0 ? 'block' : 'none';
+
+    // Re-rank visible rows
+    let rank = 1;
+    rows.forEach(row => {
+      if (row.classList.contains('hidden')) return;
+      const el = row.querySelector('.rank-num, .rank-medal');
+      if (!el) return;
+      if      (rank === 1) { el.className = 'rank-medal'; el.textContent = '🥇'; }
+      else if (rank === 2) { el.className = 'rank-medal'; el.textContent = '🥈'; }
+      else if (rank === 3) { el.className = 'rank-medal'; el.textContent = '🥉'; }
+      else                 { el.className = 'rank-num';   el.textContent = rank; }
+      rank++;
+    });
+  }
+</script>
+{% endblock %}

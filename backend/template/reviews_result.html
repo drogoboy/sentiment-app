@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sentiment — Analysis Report</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#f5f4f0; --surface:#fff; --border:#e8e6e1; --border2:#ece9e3;
+      --muted-bg:#fafaf8; --hover-bg:#f0efeb;
+      --text:#1a1916; --muted:#7c7971; --muted2:#b0ada7; --muted3:#d0cdc7;
+      --accent:#2d6a4f; --accent-bg:#e9f2ee; --accent-lt:#f0faf5; --accent-bdr:#b7d9c9;
+      --neg:#c0392b; --neg-bg:#fdf0ee; --neg-bdr:#f0c0b8;
+      --neu:#7c6a3a; --neu-bg:#faf8f0; --neu-bdr:#e0d4a8;
+      --gold:#c9aa6b; --gold-bg:#fdf9f0; --gold-bdr:#e8d5a0;
+      --r-lg:18px; --r-md:12px; --r-sm:10px;
+      --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+    }
+    body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; display:flex; flex-direction:column; font-size:14px; -webkit-font-smoothing:antialiased; }
+
+    nav { background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 28px; height:56px; gap:4px; position:sticky; top:0; z-index:50; }
+    .nav-logo { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600; color:var(--text); text-decoration:none; letter-spacing:-0.02em; margin-right:12px; }
+    .nav-logo-box { width:28px; height:28px; border-radius:8px; background:var(--accent); display:grid; place-items:center; }
+    .nav-logo-box svg { width:15px; height:15px; fill:#fff; }
+    .nav-link { padding:5px 12px; font-size:13.5px; font-weight:500; color:var(--muted); text-decoration:none; border-radius:8px; transition:background .13s,color .13s; }
+    .nav-link:hover { background:var(--hover-bg); color:var(--text); }
+    .nav-link.active { background:var(--accent-bg); color:var(--accent); }
+    .nav-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+    .nav-email { font-size:13px; color:var(--muted); }
+    .btn-signout { font-family:var(--font); font-size:13px; font-weight:500; padding:6px 14px; border-radius:8px; cursor:pointer; background:transparent; border:1px solid var(--border); color:var(--muted); transition:all .13s; }
+    .btn-signout:hover { background:var(--hover-bg); color:var(--text); }
+
+    main { flex:1; max-width:860px; margin:0 auto; padding:36px 20px 52px; width:100%; }
+
+    /* Header */
+    .report-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
+    .report-header h1 { font-size:26px; font-weight:500; letter-spacing:-0.025em; color:var(--text); margin-bottom:4px; }
+    .report-meta { font-size:13px; color:var(--muted); }
+    .btn-back { display:inline-flex; align-items:center; gap:5px; font-family:var(--font); font-size:13px; font-weight:500; padding:7px 14px; border-radius:8px; background:var(--surface); border:1px solid var(--border); color:var(--muted); text-decoration:none; transition:all .13s; white-space:nowrap; }
+    .btn-back:hover { background:var(--hover-bg); color:var(--text); border-color:#ccc; }
+
+    /* Summary banner */
+    .summary-banner { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:16px 20px; font-size:14px; line-height:1.6; color:var(--muted); margin-bottom:16px; }
+    .summary-banner b { color:var(--text); font-weight:500; }
+
+    /* KPI grid */
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:16px; }
+    .kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:16px 14px; transition:border-color .15s; }
+    .kpi-card:hover { border-color:var(--accent-bdr); }
+    .kpi-label { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.07em; color:var(--muted2); margin-bottom:6px; }
+    .kpi-val { font-family:var(--mono); font-size:28px; font-weight:500; letter-spacing:-0.03em; line-height:1; margin-bottom:4px; }
+    .kpi-val.total  { color:var(--text); }
+    .kpi-val.pos    { color:var(--accent); }
+    .kpi-val.neg    { color:var(--neg); }
+    .kpi-val.neu    { color:var(--gold); }
+    .kpi-val.warn   { color:var(--gold); }
+    .kpi-sub { font-size:11.5px; color:var(--muted2); }
+
+    /* Section label */
+    .section-label { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.07em; color:var(--muted2); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+    .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+    .section-wrap { margin-bottom:20px; }
+
+    /* Charts grid */
+    .charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+    .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:16px; }
+    .chart-card h4 { font-size:13.5px; font-weight:500; margin-bottom:12px; }
+    .chart-card img { width:100%; border-radius:8px; display:block; }
+    .no-chart { text-align:center; padding:32px; color:var(--muted2); font-size:13px; }
+
+    /* Score bars */
+    .score-rows { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+    .score-row { display:flex; align-items:center; gap:12px; }
+    .score-row-label { display:flex; align-items:center; gap:7px; width:82px; flex-shrink:0; }
+    .score-row-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .score-row-name { font-size:13px; font-weight:500; }
+    .score-track { flex:1; height:8px; background:var(--hover-bg); border-radius:100px; overflow:hidden; }
+    .score-track-fill { height:100%; border-radius:100px; width:0; transition:width .75s cubic-bezier(.22,1,.36,1); }
+    .score-row-pct { font-family:var(--mono); font-size:13px; font-weight:500; width:44px; text-align:right; flex-shrink:0; }
+
+    /* Donut */
+    .donut-wrap { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .donut-legend { display:flex; flex-direction:column; gap:8px; }
+    .legend-row { display:flex; align-items:center; gap:8px; font-size:13px; }
+    .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+    /* Forecast cards */
+    .forecast-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+    .forecast-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md); padding:16px; }
+    .fc-emoji { font-size:20px; margin-bottom:8px; }
+    .fc-label { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.06em; color:var(--muted2); margin-bottom:5px; }
+    .fc-val { font-family:var(--mono); font-size:22px; font-weight:500; color:var(--text); letter-spacing:-0.02em; margin-bottom:4px; }
+    .fc-val.pos { color:var(--accent); }
+    .fc-val.neg { color:var(--neg); }
+    .fc-val.warn { color:var(--gold); }
+    .fc-note { font-size:11.5px; color:var(--muted2); margin-bottom:8px; }
+    .fc-bar { height:4px; border-radius:2px; background:var(--hover-bg); overflow:hidden; }
+    .fc-bar-fill { height:100%; border-radius:2px; transition:width .75s cubic-bezier(.22,1,.36,1); }
+
+    /* Sample table */
+    .table-wrap { border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; }
+    .sample-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .sample-table th { background:var(--muted-bg); padding:9px 16px; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted2); font-weight:500; border-bottom:1px solid var(--border); }
+    .sample-table td { padding:10px 16px; border-bottom:1px solid var(--hover-bg); vertical-align:top; }
+    .sample-table tr:last-child td { border-bottom:none; }
+    .sample-table tr:hover td { background:var(--muted-bg); }
+    .review-cell { color:var(--muted); max-width:400px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .s-pill { display:inline-block; font-size:11.5px; font-weight:500; padding:2px 10px; border-radius:100px; }
+    .s-pill.positive { background:var(--accent-bg); color:var(--accent); border:1px solid var(--accent-bdr); }
+    .s-pill.negative { background:var(--neg-bg); color:var(--neg); border:1px solid var(--neg-bdr); }
+    .s-pill.neutral  { background:var(--neu-bg); color:var(--neu); border:1px solid var(--neu-bdr); }
+
+    /* Actions */
+    .action-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+    .btn { display:inline-flex; align-items:center; gap:6px; font-family:var(--font); font-weight:500; border-radius:var(--r-sm); border:1px solid transparent; cursor:pointer; text-decoration:none; transition:background .13s,border-color .13s,color .13s,transform .08s; white-space:nowrap; font-size:13.5px; padding:8px 16px; }
+    .btn:active { transform:scale(.97); }
+    .btn-primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .btn-primary:hover { background:#235e45; border-color:#235e45; text-decoration:none; color:#fff; }
+    .btn-ghost { background:transparent; color:var(--muted); border-color:#d8d5cf; }
+    .btn-ghost:hover { background:var(--hover-bg); color:var(--text); text-decoration:none; }
+    .btn-outline { background:transparent; color:var(--accent); border-color:var(--accent-bdr); }
+    .btn-outline:hover { background:var(--accent-bg); text-decoration:none; }
+
+    footer { text-align:center; padding:20px; font-size:12px; color:var(--muted2); border-top:1px solid var(--border); }
+    footer code { font-family:var(--mono); font-size:11px; background:var(--hover-bg); padding:2px 6px; border-radius:4px; color:var(--muted); }
+
+    @media print { nav,.action-row,footer { display:none; } body { background:#fff; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/home" class="nav-logo">
+    <div class="nav-logo-box"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8z"/><circle cx="8" cy="8" r="2.5"/></svg></div>
+    Sentiment
+  </a>
+  <a href="/home"           class="nav-link">Analyze</a>
+  <a href="/categories"     class="nav-link">Categories</a>
+  <a href="/reviews/upload" class="nav-link active">Bulk CSV</a>
+  <div class="nav-right">
+    <span class="nav-email">{{ user_email }}</span>
+    <form action="/logout" method="post" style="margin:0">
+      <button type="submit" class="btn-signout">Sign out</button>
+    </form>
+  </div>
+</nav>
+
+<main>
+  <!-- Header -->
+  <div class="report-header">
+    <div>
+      <h1>Analysis report</h1>
+      <div class="report-meta">{{ total }} reviews analyzed
+        {% if num_files is defined %} · {{ num_files }} source file{{ 's' if num_files != 1 else '' }}{% endif %}
+      </div>
+    </div>
+    <a href="/reviews/upload" class="btn-back">← Upload another</a>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-banner">{{ product_summary | safe }}</div>
+
+  <!-- KPI grid -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total reviews</div>
+      <div class="kpi-val total">{{ total }}</div>
+      <div class="kpi-sub">all files combined</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Positive</div>
+      <div class="kpi-val pos">{{ pos }}</div>
+      <div class="kpi-sub">{{ ((pos/total)*100)|round(1) if total else 0 }}% of total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Negative</div>
+      <div class="kpi-val neg">{{ neg }}</div>
+      <div class="kpi-sub">{{ ((neg/total)*100)|round(1) if total else 0 }}% of total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Neutral</div>
+      <div class="kpi-val neu">{{ neu }}</div>
+      <div class="kpi-sub">{{ ((neu/total)*100)|round(1) if total else 0 }}% of total</div>
+    </div>
+    {% if avg_rating is defined and avg_rating %}
+    <div class="kpi-card">
+      <div class="kpi-label">Avg rating</div>
+      <div class="kpi-val warn">{{ avg_rating }}★</div>
+      <div class="kpi-sub">out of 5.0</div>
+    </div>
+    {% endif %}
+    {% if total_sales is defined and total_sales %}
+    <div class="kpi-card">
+      <div class="kpi-label">Total sales</div>
+      <div class="kpi-val total">{{ total_sales }}</div>
+      <div class="kpi-sub">units across data</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Sentiment section -->
+  <div class="section-wrap">
+    <div class="section-label">💬 Sentiment breakdown</div>
+    <div class="charts-grid">
+
+      <!-- Score bars -->
+      <div class="chart-card">
+        <h4>Score distribution</h4>
+        <div class="score-rows">
+          <div class="score-row">
+            <div class="score-row-label"><span class="score-row-dot" style="background:var(--accent)"></span><span class="score-row-name">Positive</span></div>
+            <div class="score-track"><div class="score-track-fill" data-w="{{ ((pos/total)*100)|round(1) if total else 0 }}" style="background:var(--accent)"></div></div>
+            <div class="score-row-pct">{{ ((pos/total)*100)|round(1) if total else 0 }}%</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label"><span class="score-row-dot" style="background:var(--neg)"></span><span class="score-row-name">Negative</span></div>
+            <div class="score-track"><div class="score-track-fill" data-w="{{ ((neg/total)*100)|round(1) if total else 0 }}" style="background:var(--neg)"></div></div>
+            <div class="score-row-pct">{{ ((neg/total)*100)|round(1) if total else 0 }}%</div>
+          </div>
+          <div class="score-row">
+            <div class="score-row-label"><span class="score-row-dot" style="background:var(--gold)"></span><span class="score-row-name">Neutral</span></div>
+            <div class="score-track"><div class="score-track-fill" data-w="{{ ((neu/total)*100)|round(1) if total else 0 }}" style="background:var(--gold)"></div></div>
+            <div class="score-row-pct">{{ ((neu/total)*100)|round(1) if total else 0 }}%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Donut -->
+      <div class="chart-card">
+        <h4>Proportion</h4>
+        {% set pp = ((pos/total)*100)|round(1) if total else 0 %}
+        {% set np = ((neg/total)*100)|round(1) if total else 0 %}
+        {% set nup = ((neu/total)*100)|round(1) if total else 0 %}
+        {% set r=46 %}{% set cx=60 %}{% set cy=60 %}{% set circ=288.88 %}
+        <div class="donut-wrap">
+          <svg viewBox="0 0 120 120" width="100" height="100" style="flex-shrink:0">
+            <circle cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}" fill="none" stroke="#f0efeb" stroke-width="14"/>
+            <circle cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}" fill="none" stroke="#2d6a4f" stroke-width="14"
+              stroke-dasharray="{{ (pp/100)*circ }} {{ circ }}"
+              stroke-dashoffset="{{ circ*0.25 }}" transform="rotate(-90 {{ cx }} {{ cy }})"/>
+            <circle cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}" fill="none" stroke="#c0392b" stroke-width="14"
+              stroke-dasharray="{{ (np/100)*circ }} {{ circ }}"
+              stroke-dashoffset="{{ circ*(0.25 - pp/100) }}" transform="rotate(-90 {{ cx }} {{ cy }})"/>
+            <circle cx="{{ cx }}" cy="{{ cy }}" r="{{ r }}" fill="none" stroke="#c9aa6b" stroke-width="14"
+              stroke-dasharray="{{ (nup/100)*circ }} {{ circ }}"
+              stroke-dashoffset="{{ circ*(0.25 - pp/100 - np/100) }}" transform="rotate(-90 {{ cx }} {{ cy }})"/>
+            <text x="{{ cx }}" y="{{ cy-5 }}" text-anchor="middle" font-family="DM Mono,monospace" font-size="14" font-weight="500" fill="#1a1916">{{ total }}</text>
+            <text x="{{ cx }}" y="{{ cy+9 }}" text-anchor="middle" font-size="8" fill="#b0ada7" font-family="DM Sans,sans-serif">reviews</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-row"><span class="legend-dot" style="background:#2d6a4f"></span>Positive <b style="margin-left:auto;padding-left:8px;color:#2d6a4f">{{ pp }}%</b></div>
+            <div class="legend-row"><span class="legend-dot" style="background:#c0392b"></span>Negative <b style="margin-left:auto;padding-left:8px;color:#c0392b">{{ np }}%</b></div>
+            <div class="legend-row"><span class="legend-dot" style="background:#c9aa6b"></span>Neutral <b style="margin-left:auto;padding-left:8px;color:#c9aa6b">{{ nup }}%</b></div>
+          </div>
+        </div>
+      </div>
+
+      {% if sentiment_plot_path %}
+      <div class="chart-card">
+        <h4>Sentiment chart</h4>
+        <img src="/static/{{ sentiment_plot_path }}" alt="Sentiment chart"/>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sales section -->
+  {% if sales_plot_path %}
+  <div class="section-wrap">
+    <div class="section-label">📈 Sales analysis</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h4>Sales chart</h4>
+        <img src="/static/{{ sales_plot_path }}" alt="Sales chart"/>
+      </div>
+      <div class="chart-card">
+        <h4>Sales signal</h4>
+        {% set pp2 = ((pos/total)*100) if total else 0 %}
+        <div style="display:flex;flex-direction:column;gap:10px">
+          {% set trend_color = '#2d6a4f' if pp2 >= 60 else '#c9aa6b' if pp2 >= 35 else '#c0392b' %}
+
+<div style="background:var(--muted-bg);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+  <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:500;margin-bottom:6px">Trend signal</div>
+  <div style="font-size:14px;font-weight:500;color:{{ trend_color }};">
+    {% if pp2 >= 60 %}🟢 Strong buyer interest
+    {% elif pp2 >= 35 %}🟡 Mixed buyer sentiment
+    {% else %}🔴 Suppressed by negative reviews
+    {% endif %}
+  </div>
+</div>
+          <div style="background:var(--muted-bg);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:500;margin-bottom:6px">Recommendation</div>
+            <div style="font-size:13.5px;color:var(--muted);line-height:1.55">
+              {% if pp2 >= 60 %}Product well-received. Focus on scaling distribution.
+              {% elif pp2 >= 35 %}Mixed reception. Address negative feedback before scaling.
+              {% else %}Low satisfaction rate. Prioritise product improvement.{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Quality section -->
+  {% if quality_plot_path %}
+  <div class="section-wrap">
+    <div class="section-label">⭐ Quality & ratings</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h4>Rating distribution</h4>
+        <img src="/static/{{ quality_plot_path }}" alt="Quality chart"/>
+      </div>
+      <div class="chart-card">
+        <h4>Quality insights</h4>
+        {% set pp3 = ((pos/total)*100) if total else 0 %}
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="background:var(--muted-bg);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:500;margin-bottom:5px">Quality signal</div>
+            <div style="font-size:13.5px">
+              {% if pp3 >= 60 %}<span style="color:#2d6a4f">🟢 High quality signal</span> — majority of reviews highlight product strengths.
+              {% elif pp3 >= 35 %}<span style="color:#c9aa6b">🟡 Medium quality signal</span> — mixed feedback suggests inconsistent quality.
+              {% else %}<span style="color:#c0392b">🔴 Low quality signal</span> — significant negative feedback indicates issues.{% endif %}
+            </div>
+          </div>
+          <div style="background:var(--muted-bg);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:500;margin-bottom:4px">Predicted avg rating</div>
+            <div style="font-family:var(--mono);font-size:28px;font-weight:500;color:var(--gold);letter-spacing:-.03em">{{ "%.1f"|format(1 + (pp3/100)*4) }}<span style="font-size:14px;color:var(--muted2)"> / 5.0</span></div>
+            <div style="font-size:11.5px;color:var(--muted2);margin-top:2px">Estimated from sentiment distribution</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Predictive insights -->
+  <div class="section-wrap">
+    <div class="section-label">🔮 Predictive insights</div>
+    {% set pp4 = ((pos/total)*100) if total else 0 %}
+    {% set np4 = ((neg/total)*100) if total else 0 %}
+    <div class="forecast-grid" id="forecastGrid">
+      <div class="forecast-card">
+        <div class="fc-emoji">💬</div>
+        <div class="fc-label">Review volume</div>
+        <div class="fc-val">{{ total }}</div>
+        <div class="fc-note">total analyzed</div>
+        <div class="fc-bar"><div class="fc-bar-fill" data-w="100" style="background:var(--accent-bdr)"></div></div>
+      </div>
+      <div class="forecast-card">
+        <div class="fc-emoji">📈</div>
+        <div class="fc-label">Sales potential</div>
+        <div class="fc-val {{ 'pos' if pp4 >= 60 else 'warn' if pp4 >= 35 else 'neg' }}">
+          {% if pp4 >= 60 %}High{% elif pp4 >= 35 %}Medium{% else %}Low{% endif %}
+        </div>
+        <div class="fc-note">based on sentiment ratio</div>
+        <div class="fc-bar"><div class="fc-bar-fill" data-w="{{ pp4 }}" style="background:var(--accent)"></div></div>
+      </div>
+      <div class="forecast-card">
+        <div class="fc-emoji">⭐</div>
+        <div class="fc-label">Est. star rating</div>
+        <div class="fc-val warn">{{ "%.1f"|format(1 + (pp4/100)*4) }}★</div>
+        <div class="fc-note">predicted from sentiment</div>
+        <div class="fc-bar"><div class="fc-bar-fill" data-w="{{ pp4 }}" style="background:var(--gold)"></div></div>
+      </div>
+      <div class="forecast-card">
+        <div class="fc-emoji">🎯</div>
+        <div class="fc-label">Est. NPS score</div>
+        <div class="fc-val {{ 'pos' if (pp4-np4) >= 30 else 'warn' if (pp4-np4) >= 0 else 'neg' }}">{{ (pp4 - np4)|round(0)|int }}</div>
+        <div class="fc-note">net promoter score</div>
+        <div class="fc-bar"><div class="fc-bar-fill" data-w="{{ [(pp4-np4+100)/2, 100]|min }}" style="background:var(--accent-bdr)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sample reviews -->
+  {% if sample_rows %}
+  <div class="section-wrap">
+    <div class="section-label">📝 Sample reviews</div>
+    <div class="table-wrap">
+      <table class="sample-table">
+        <thead><tr><th>#</th><th>Review</th><th>Sentiment</th></tr></thead>
+        <tbody>
+          {% for row in sample_rows %}
+          <tr>
+            <td style="color:var(--muted2);font-family:var(--mono);font-size:12px">{{ loop.index }}</td>
+            <td><div class="review-cell">{{ row[0] }}</div></td>
+            <td><span class="s-pill {{ row[1] }}">{{ row[1] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Actions -->
+  <div class="action-row">
+    <a href="/reviews/upload" class="btn btn-ghost">← Upload new files</a>
+    <a href="/home"           class="btn btn-outline">Single review →</a>
+    <button onclick="window.print()" class="btn btn-primary">⬇ Export report</button>
+  </div>
+</main>
+
+<footer>© 2025 Akhil &nbsp;·&nbsp; API <code>/predict</code> &nbsp;·&nbsp; Health <code>/health</code></footer>
+
+<script>
+// Animate bars on scroll
+const fills = document.querySelectorAll('.score-track-fill, .fc-bar-fill');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      setTimeout(()=>{ e.target.style.width = e.target.dataset.w + '%'; }, 100);
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.2 });
+fills.forEach(f => io.observe(f));
+</script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sentiment — Bulk CSV</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#f5f4f0; --surface:#fff; --border:#e8e6e1; --border2:#ece9e3;
+      --muted-bg:#fafaf8; --hover-bg:#f0efeb;
+      --text:#1a1916; --muted:#7c7971; --muted2:#b0ada7; --muted3:#d0cdc7;
+      --accent:#2d6a4f; --accent-bg:#e9f2ee; --accent-lt:#f0faf5; --accent-bdr:#b7d9c9;
+      --neg:#c0392b; --neg-bg:#fdf0ee; --neg-bdr:#f0c0b8;
+      --neu:#7c6a3a; --neu-bg:#faf8f0; --neu-bdr:#e0d4a8;
+      --gold:#c9aa6b;
+      --r-lg:18px; --r-md:12px; --r-sm:10px;
+      --font:'DM Sans',sans-serif; --mono:'DM Mono',monospace;
+    }
+    body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; display:flex; flex-direction:column; font-size:14px; -webkit-font-smoothing:antialiased; }
+
+    nav { background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 28px; height:56px; gap:4px; position:sticky; top:0; z-index:50; }
+    .nav-logo { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600; color:var(--text); text-decoration:none; letter-spacing:-0.02em; margin-right:12px; }
+    .nav-logo-box { width:28px; height:28px; border-radius:8px; background:var(--accent); display:grid; place-items:center; }
+    .nav-logo-box svg { width:15px; height:15px; fill:#fff; }
+    .nav-link { padding:5px 12px; font-size:13.5px; font-weight:500; color:var(--muted); text-decoration:none; border-radius:8px; transition:background .13s,color .13s; }
+    .nav-link:hover { background:var(--hover-bg); color:var(--text); }
+    .nav-link.active { background:var(--accent-bg); color:var(--accent); }
+    .nav-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+    .nav-email { font-size:13px; color:var(--muted); }
+    .btn-signout { font-family:var(--font); font-size:13px; font-weight:500; padding:6px 14px; border-radius:8px; cursor:pointer; background:transparent; border:1px solid var(--border); color:var(--muted); transition:all .13s; }
+    .btn-signout:hover { background:var(--hover-bg); color:var(--text); }
+
+    main { flex:1; max-width:760px; margin:0 auto; padding:36px 20px 52px; width:100%; }
+
+    .page-header { margin-bottom:24px; }
+    .page-title { font-size:26px; font-weight:500; letter-spacing:-0.025em; color:var(--text); margin-bottom:5px; line-height:1.15; }
+    .page-sub { font-size:13.5px; color:var(--muted); }
+
+    /* Section titles */
+    .section-label { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.07em; color:var(--muted2); margin-bottom:10px; }
+
+    /* ── Drop zone ── */
+    .drop-zone {
+      background:var(--surface); border:2px dashed var(--border);
+      border-radius:var(--r-lg); padding:40px 24px; text-align:center;
+      cursor:pointer; transition:border-color .18s,background .18s;
+      position:relative; margin-bottom:10px;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color:var(--accent-bdr); background:var(--accent-lt); }
+    .drop-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+    .drop-icon { width:46px; height:46px; background:var(--hover-bg); border-radius:12px; margin:0 auto 14px; display:grid; place-items:center; }
+    .drop-icon svg { width:22px; height:22px; stroke:var(--muted); stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .drop-title { font-size:15px; font-weight:500; color:var(--text); margin-bottom:5px; }
+    .drop-sub { font-size:13px; color:var(--muted); margin-bottom:12px; }
+    .drop-badge { display:inline-block; background:var(--hover-bg); border:1px solid var(--border); border-radius:100px; font-size:11.5px; color:var(--muted); padding:3px 12px; font-family:var(--mono); }
+
+    /* Source tags */
+    .source-strip { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px; }
+    .source-tag { font-size:12px; font-weight:500; padding:4px 12px; border-radius:100px; background:var(--surface); border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:all .13s; font-family:var(--font); }
+    .source-tag:hover { border-color:var(--accent-bdr); color:var(--accent); background:var(--accent-lt); }
+    .source-tag.active { border-color:var(--accent-bdr); color:var(--accent); background:var(--accent-bg); }
+
+    /* File list */
+    .file-list { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
+    .file-row { display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; animation:fadeUp .18s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+    .file-row-icon { width:30px; height:30px; background:var(--hover-bg); border-radius:7px; display:grid; place-items:center; flex-shrink:0; }
+    .file-row-icon svg { width:15px; height:15px; stroke:var(--muted); stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .file-row-info { flex:1; min-width:0; }
+    .file-row-name { font-size:13.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .file-row-size { font-size:11.5px; color:var(--muted2); font-family:var(--mono); }
+    .file-row-remove { background:none; border:none; cursor:pointer; color:var(--muted2); padding:4px; border-radius:6px; transition:color .13s,background .13s; display:grid; place-items:center; }
+    .file-row-remove:hover { color:var(--neg); background:var(--neg-bg); }
+    .file-row-remove svg { width:13px; height:13px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; }
+
+    /* ── Cards ── */
+    .section-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; margin-bottom:14px; }
+    .card-head { padding:14px 20px; border-bottom:1px solid var(--hover-bg); background:var(--muted-bg); }
+    .card-head-title { font-size:14px; font-weight:500; color:var(--text); }
+    .card-head-sub { font-size:12.5px; color:var(--muted); margin-top:2px; }
+    .card-body { padding:18px 20px; }
+
+    /* Column mapping grid */
+    .col-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media(max-width:540px){ .col-grid{ grid-template-columns:1fr; } }
+    .field-group label { display:block; font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.06em; color:var(--muted2); margin-bottom:5px; }
+    .field-group input { width:100%; padding:8px 12px; border-radius:8px; background:var(--muted-bg); border:1px solid var(--border2); color:var(--text); font-family:var(--font); font-size:13.5px; outline:none; transition:border-color .14s,background .14s; }
+    .field-group input:focus { border-color:var(--accent); background:var(--surface); }
+    .field-group input::placeholder { color:var(--muted3); }
+    .field-hint { font-size:11.5px; color:var(--muted2); margin-top:4px; }
+
+    /* Report options */
+    .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media(max-width:480px){ .options-grid{ grid-template-columns:1fr; } }
+    .opt-item { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--muted-bg); cursor:pointer; transition:border-color .13s,background .13s; user-select:none; }
+    .opt-item:hover { border-color:var(--accent-bdr); background:var(--accent-lt); }
+    .opt-item.checked { border-color:var(--accent-bdr); background:var(--accent-bg); }
+    .opt-item input[type=checkbox] { display:none; }
+    .opt-emoji { font-size:18px; flex-shrink:0; }
+    .opt-info strong { font-size:13px; font-weight:500; display:block; }
+    .opt-info span { font-size:11.5px; color:var(--muted); }
+    .opt-check { margin-left:auto; width:18px; height:18px; border-radius:5px; border:1.5px solid var(--border); flex-shrink:0; display:grid; place-items:center; transition:all .13s; }
+    .opt-item.checked .opt-check { background:var(--accent); border-color:var(--accent); }
+    .opt-check svg { width:10px; height:10px; stroke:#fff; stroke-width:2.5; fill:none; opacity:0; transition:opacity .13s; stroke-linecap:round; stroke-linejoin:round; }
+    .opt-item.checked .opt-check svg { opacity:1; }
+
+    /* Submit row */
+    .submit-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:4px; }
+    .file-summary { font-size:13px; color:var(--muted); }
+    .file-summary strong { color:var(--accent); }
+
+    /* Buttons */
+    .btn { display:inline-flex; align-items:center; gap:6px; font-family:var(--font); font-weight:500; border-radius:var(--r-sm); border:1px solid transparent; cursor:pointer; text-decoration:none; transition:background .13s,border-color .13s,color .13s,transform .08s; white-space:nowrap; font-size:13.5px; padding:8px 16px; }
+    .btn:active { transform:scale(.97); }
+    .btn-primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .btn-primary:hover { background:#235e45; border-color:#235e45; text-decoration:none; color:#fff; }
+    .btn-primary:disabled { opacity:.65; cursor:not-allowed; }
+    .spinner { display:none; width:13px; height:13px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:spin .65s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .loading .spinner { display:inline-block; }
+    .loading .btn-label { display:none; }
+
+    /* Schema hint */
+    .schema-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; margin-bottom:14px; }
+    .schema-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .schema-table th { background:var(--muted-bg); padding:9px 16px; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted2); font-weight:500; border-bottom:1px solid var(--border); }
+    .schema-table td { padding:9px 16px; border-bottom:1px solid var(--hover-bg); vertical-align:middle; }
+    .schema-table tr:last-child td { border-bottom:none; }
+    .schema-table tr:hover td { background:var(--muted-bg); }
+    .col-name { font-family:var(--mono); font-size:12px; color:var(--accent); }
+    .req-badge { font-size:10.5px; font-weight:500; padding:2px 8px; border-radius:100px; background:var(--neg-bg); color:var(--neg); border:1px solid var(--neg-bdr); }
+    .opt-badge { font-size:10.5px; font-weight:500; padding:2px 8px; border-radius:100px; background:var(--hover-bg); color:var(--muted2); border:1px solid var(--border); }
+    td.col-desc { color:var(--muted); font-size:12.5px; }
+
+    /* Flash */
+    .flash-wrap { margin-bottom:14px; display:flex; flex-direction:column; gap:6px; }
+    .flash { padding:10px 14px; border-radius:10px; font-size:13.5px; display:flex; align-items:center; gap:8px; }
+    .flash.success { background:var(--accent-bg); border:1px solid var(--accent-bdr); color:var(--accent); }
+    .flash.error   { background:var(--neg-bg); border:1px solid var(--neg-bdr); color:var(--neg); }
+    .flash.info    { background:var(--neu-bg); border:1px solid var(--neu-bdr); color:var(--neu); }
+
+    footer { text-align:center; padding:20px; font-size:12px; color:var(--muted2); border-top:1px solid var(--border); }
+    footer code { font-family:var(--mono); font-size:11px; background:var(--hover-bg); padding:2px 6px; border-radius:4px; color:var(--muted); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/home" class="nav-logo">
+    <div class="nav-logo-box"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8z"/><circle cx="8" cy="8" r="2.5"/></svg></div>
+    Sentiment
+  </a>
+  <a href="/home"           class="nav-link">Analyze</a>
+  <a href="/categories"     class="nav-link">Categories</a>
+  <a href="/reviews/upload" class="nav-link active">Bulk CSV</a>
+  <div class="nav-right">
+    <span class="nav-email">{{ user_email }}</span>
+    <form action="/logout" method="post" style="margin:0">
+      <button type="submit" class="btn-signout">Sign out</button>
+    </form>
+  </div>
+</nav>
+
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-wrap">
+      {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="page-header">
+    <div class="page-title">Bulk CSV analysis</div>
+    <div class="page-sub">Upload one or more CSV files from different sources — they'll be merged and analyzed together.</div>
+  </div>
+
+  <form id="uploadForm" action="/reviews/upload" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="source_label" id="sourceLabel"/>
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" name="files" multiple accept=".csv" onchange="handleFiles(this.files)"/>
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="drop-title">Drop CSV files here or click to browse</div>
+      <div class="drop-sub">Combine data from Amazon, Flipkart, eBay, or any custom source</div>
+      <span class="drop-badge">Multiple files · .csv only</span>
+    </div>
+
+    <!-- Source tags -->
+    <div class="section-label" style="margin-top:14px">Data source</div>
+    <div class="source-strip">
+      <span class="source-tag" onclick="toggleSource(this,'Amazon')">Amazon</span>
+      <span class="source-tag" onclick="toggleSource(this,'Flipkart')">Flipkart</span>
+      <span class="source-tag" onclick="toggleSource(this,'eBay')">eBay</span>
+      <span class="source-tag" onclick="toggleSource(this,'Shopify')">Shopify</span>
+      <span class="source-tag" onclick="toggleSource(this,'Custom')">Custom</span>
+    </div>
+
+    <!-- File list -->
+    <div class="file-list" id="fileList"></div>
+
+    <!-- Column mapping -->
+    <div class="section-card" id="mappingCard" style="display:none">
+      <div class="card-head">
+        <div class="card-head-title">Column mapping</div>
+        <div class="card-head-sub">Tell us which columns contain which data — leave blank to auto-detect</div>
+      </div>
+      <div class="card-body">
+        <div class="col-grid">
+          <div class="field-group">
+            <label>Review / Text column *</label>
+            <input type="text" name="col_review" placeholder="review, comment, text…" value="review"/>
+            <div class="field-hint">Required — the column containing review text</div>
+          </div>
+          <div class="field-group">
+            <label>Date column</label>
+            <input type="text" name="col_date" placeholder="date, created_at…"/>
+            <div class="field-hint">For time-series sales chart</div>
+          </div>
+          <div class="field-group">
+            <label>Sales / Units column</label>
+            <input type="text" name="col_sales" placeholder="sales, units, quantity…"/>
+            <div class="field-hint">Numeric — for sales analysis</div>
+          </div>
+          <div class="field-group">
+            <label>Rating / Quality column</label>
+            <input type="text" name="col_quality" placeholder="rating, quality, score…"/>
+            <div class="field-hint">Numeric — for quality distribution</div>
+          </div>
+          <div class="field-group">
+            <label>Product name column</label>
+            <input type="text" name="col_product" placeholder="product, name, title…"/>
+            <div class="field-hint">For per-product breakdown</div>
+          </div>
+          <div class="field-group">
+            <label>Category column</label>
+            <input type="text" name="col_category" placeholder="category, type…"/>
+            <div class="field-hint">For category-level insights</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Report options -->
+    <div class="section-card">
+      <div class="card-head">
+        <div class="card-head-title">Report sections</div>
+        <div class="card-head-sub">Choose what to include in the final analysis report</div>
+      </div>
+      <div class="card-body">
+        <div class="options-grid">
+          <div class="opt-item checked" onclick="toggleOpt(this)">
+            <input type="checkbox" name="include_sentiment" value="1" checked/>
+            <span class="opt-emoji">💬</span>
+            <div class="opt-info"><strong>Sentiment analysis</strong><span>Pos / Neg / Neutral breakdown</span></div>
+            <div class="opt-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          </div>
+          <div class="opt-item checked" onclick="toggleOpt(this)">
+            <input type="checkbox" name="include_sales" value="1" checked/>
+            <span class="opt-emoji">📈</span>
+            <div class="opt-info"><strong>Sales forecast</strong><span>Trend &amp; total projection</span></div>
+            <div class="opt-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          </div>
+          <div class="opt-item checked" onclick="toggleOpt(this)">
+            <input type="checkbox" name="include_quality" value="1" checked/>
+            <span class="opt-emoji">⭐</span>
+            <div class="opt-info"><strong>Quality distribution</strong><span>Rating histogram &amp; avg</span></div>
+            <div class="opt-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          </div>
+          <div class="opt-item checked" onclick="toggleOpt(this)">
+            <input type="checkbox" name="include_keywords" value="1" checked/>
+            <span class="opt-emoji">🔍</span>
+            <div class="opt-info"><strong>Keyword insights</strong><span>Top pos / neg keywords</span></div>
+            <div class="opt-check"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-row">
+      <span class="file-summary" id="fileSummary">No files selected</span>
+      <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+        <span class="spinner"></span>
+        <span class="btn-label">Analyze all files →</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Schema -->
+  <div style="margin-top:28px">
+    <div class="section-label">Expected CSV columns</div>
+    <div class="schema-card">
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Status</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td class="col-name">review</td><td>text</td><td><span class="req-badge">Required</span></td><td class="col-desc">Review text — also accepts: comment, text, message</td></tr>
+          <tr><td class="col-name">date</td><td>date</td><td><span class="opt-badge">Optional</span></td><td class="col-desc">Review/sale date for time-series chart</td></tr>
+          <tr><td class="col-name">sales</td><td>number</td><td><span class="opt-badge">Optional</span></td><td class="col-desc">Units sold — also accepts: units, quantity, qty</td></tr>
+          <tr><td class="col-name">rating</td><td>number</td><td><span class="opt-badge">Optional</span></td><td class="col-desc">Star rating 1–5 — also accepts: quality, score, stars</td></tr>
+          <tr><td class="col-name">product</td><td>text</td><td><span class="opt-badge">Optional</span></td><td class="col-desc">Product name for per-product breakdown</td></tr>
+          <tr><td class="col-name">category</td><td>text</td><td><span class="opt-badge">Optional</span></td><td class="col-desc">Product category for grouped insights</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer>© 2025 Akhil &nbsp;·&nbsp; API <code>/predict</code> &nbsp;·&nbsp; Health <code>/health</code></footer>
+
+<script>
+let selectedFiles = [];
+
+// Drag and drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+
+function handleFiles(incoming) {
+  [...incoming].filter(f => f.name.endsWith('.csv')).forEach(f => {
+    if (!selectedFiles.find(x => x.name === f.name && x.size === f.size)) selectedFiles.push(f);
+  });
+  renderList(); syncInput();
+}
+
+function removeFile(i) { selectedFiles.splice(i,1); renderList(); syncInput(); }
+
+function renderList() {
+  const el = document.getElementById('fileList');
+  el.innerHTML = selectedFiles.map((f,i) => `
+    <div class="file-row">
+      <div class="file-row-icon"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" stroke="currentColor" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg></div>
+      <div class="file-row-info">
+        <div class="file-row-name">${f.name}</div>
+        <div class="file-row-size">${fmt(f.size)}</div>
+      </div>
+      <button type="button" class="file-row-remove" onclick="removeFile(${i})">
+        <svg viewBox="0 0 14 14"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg>
+      </button>
+    </div>`).join('');
+  document.getElementById('mappingCard').style.display = selectedFiles.length ? 'block' : 'none';
+  const btn = document.getElementById('submitBtn');
+  const sum = document.getElementById('fileSummary');
+  if (!selectedFiles.length) { sum.textContent = 'No files selected'; btn.disabled = true; }
+  else {
+    const total = selectedFiles.reduce((a,f)=>a+f.size,0);
+    sum.innerHTML = `<strong>${selectedFiles.length}</strong> file${selectedFiles.length>1?'s':''} · ${fmt(total)} total`;
+    btn.disabled = false;
+  }
+}
+
+function syncInput() {
+  const dt = new DataTransfer();
+  selectedFiles.forEach(f => dt.items.add(f));
+  document.getElementById('fileInput').files = dt.files;
+}
+
+function fmt(b) {
+  if(b<1024) return b+' B';
+  if(b<1048576) return (b/1024).toFixed(1)+' KB';
+  return (b/1048576).toFixed(1)+' MB';
+}
+
+function toggleSource(el, name) {
+  const active = el.classList.contains('active');
+  document.querySelectorAll('.source-tag').forEach(t=>t.classList.remove('active'));
+  if(!active){ el.classList.add('active'); document.getElementById('sourceLabel').value = name; }
+  else document.getElementById('sourceLabel').value = '';
+}
+
+function toggleOpt(el) {
+  el.classList.toggle('checked');
+  el.querySelector('input[type=checkbox]').checked = el.classList.contains('checked');
+}
+
+document.getElementById('uploadForm').addEventListener('submit', function(){
+  const btn = document.getElementById('submitBtn');
+  btn.classList.add('loading'); btn.disabled = true;
+});
+</script>
+</body>
+</html>

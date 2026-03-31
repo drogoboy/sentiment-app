@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Sentiment{% endblock %}
+{% block head %}
+<style>
+  .auth-wrap {
+    min-height: calc(100vh - 57px - 65px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 18px;
+    padding: 36px 36px 32px;
+  }
+
+  .auth-header { margin-bottom: 28px; }
+
+  .auth-title {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: #1a1916;
+    margin-bottom: 6px;
+  }
+
+  .auth-sub {
+    font-size: 14px;
+    color: #7c7971;
+  }
+
+  .auth-sub a {
+    color: #2d6a4f;
+    font-weight: 500;
+  }
+
+  .auth-divider {
+    height: 1px;
+    background: #e8e6e1;
+    margin: 22px 0;
+  }
+
+  .btn-full {
+    width: 100%;
+    justify-content: center;
+    padding: 11px 20px;
+    font-size: 14.5px;
+    border-radius: 10px;
+    margin-top: 6px;
+  }
+
+  .field label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #7c7971;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">
+        Don't have an account? <a href="{{ url_for('register') }}">Sign up free</a>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('login') }}">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-primary btn-full" type="submit">Sign in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

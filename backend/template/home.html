@@ -1,0 +1,807 @@
+{% extends "base.html" %}
+{% block title %}Analyze · Sentiment{% endblock %}
+{% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+  .home-layout {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  /* ── Page header ── */
+  .page-header {
+    margin-bottom: 22px;
+  }
+
+  .page-title {
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: #1a1916;
+    margin-bottom: 5px;
+    line-height: 1.15;
+  }
+
+  .page-sub {
+    font-size: 13.5px;
+    color: #7c7971;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2d6a4f;
+    animation: livepulse 2.2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes livepulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.82); }
+  }
+
+  .kbd {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px;
+    background: #f0efeb;
+    border: 1px solid #dddbd5;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 1px 7px;
+    color: #7c7971;
+  }
+
+  /* ── Example chips ── */
+  .tips-strip {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .tips-strip::-webkit-scrollbar { display: none; }
+
+  .tip-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #7c7971;
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 100px;
+    padding: 6px 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.13s, background 0.13s, color 0.13s;
+    flex-shrink: 0;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .tip-chip:hover { border-color: #b7d9c9; background: #f4faf7; color: #2d6a4f; }
+  .tip-chip-pos:hover { border-color: #b7d9c9; color: #2d6a4f; background: #f0faf5; }
+  .tip-chip-neu:hover { border-color: #e0d4a8; color: #7c6a3a; background: #faf8ef; }
+  .tip-chip-neg:hover { border-color: #f0c0b8; color: #c0392b; background: #fef5f3; }
+
+  .chip-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Analyzer card ── */
+  .analyzer-card {
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+
+  .analyzer-card:focus-within {
+    border-color: #b7d9c9;
+    box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.08);
+  }
+
+  .analyzer-body { padding: 20px 20px 0; }
+
+  textarea#review {
+    width: 100%;
+    border: 1px solid #ece9e3;
+    border-radius: 12px;
+    background: #fafaf8;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 16px 18px;
+    color: #1a1916;
+    line-height: 1.72;
+    resize: none;
+    outline: none;
+    min-height: 172px;
+    display: block;
+    transition: border-color 0.14s, background 0.14s;
+  }
+
+  textarea#review:focus {
+    border-color: #2d6a4f;
+    background: #fff;
+  }
+
+  textarea#review::placeholder { color: #c0bdb7; }
+
+  .char-counter {
+    text-align: right;
+    font-size: 11px;
+    color: #d0cdc7;
+    padding: 5px 4px 0;
+    font-family: 'DM Mono', monospace;
+    transition: color 0.15s;
+  }
+  .char-counter.warn { color: #c9aa6b; }
+
+  .analyzer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-top: 1px solid #f0efeb;
+    margin-top: 12px;
+    background: #fafaf8;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #7c7971;
+    min-width: 0;
+  }
+
+  .user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #c8e6d6, #9fd4b8);
+    color: #2d6a4f;
+    font-size: 11.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .user-email-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+  }
+
+  .analyzer-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.13s, border-color 0.13s, color 0.13s, transform 0.08s;
+    white-space: nowrap;
+    font-size: 13.5px;
+    padding: 8px 16px;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary { background: #2d6a4f; color: #fff; border-color: #2d6a4f; }
+  .btn-primary:hover { background: #235e45; border-color: #235e45; text-decoration: none; }
+  .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+  .btn-ghost { background: transparent; color: #7c7971; border-color: #d8d5cf; }
+  .btn-ghost:hover { background: #f0efeb; color: #1a1916; text-decoration: none; }
+
+  .btn-outline { background: transparent; color: #2d6a4f; border-color: #b7d9c9; }
+  .btn-outline:hover { background: #e9f2ee; text-decoration: none; }
+
+  /* Spinner */
+  .spinner {
+    display: none;
+    width: 13px;
+    height: 13px;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.65s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-primary.loading .spinner { display: inline-block; }
+
+  /* ── Result panel ── */
+  .result-panel {
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 18px;
+    overflow: hidden;
+    display: none;
+    margin-bottom: 14px;
+    animation: slideIn 0.22s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Verdict banner */
+  .verdict-banner {
+    padding: 22px 24px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-bottom: 1px solid #f0efeb;
+  }
+
+  .verdict-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 24px;
+  }
+
+  .verdict-icon.positive { background: #e9f2ee; }
+  .verdict-icon.negative { background: #fdf0ee; }
+  .verdict-icon.neutral  { background: #faf8f0; }
+  .verdict-icon.loading  { background: #f0efeb; }
+
+  .verdict-text {}
+
+  .verdict-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #b0ada7;
+    margin-bottom: 4px;
+  }
+
+  .verdict-sentiment {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+
+  .verdict-sentiment.positive { color: #2d6a4f; }
+  .verdict-sentiment.negative { color: #c0392b; }
+  .verdict-sentiment.neutral  { color: #7c6a3a; }
+  .verdict-sentiment.loading  { color: #7c7971; }
+
+  .verdict-desc {
+    font-size: 13px;
+    color: #7c7971;
+    line-height: 1.45;
+  }
+
+  .verdict-score-pill {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 3px solid #e8e6e1;
+    flex-shrink: 0;
+    transition: border-color 0.3s;
+  }
+
+  .verdict-score-pill.positive { border-color: #2d6a4f; }
+  .verdict-score-pill.negative { border-color: #c0392b; }
+  .verdict-score-pill.neutral  { border-color: #c9aa6b; }
+
+  .verdict-score-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: #1a1916;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .verdict-score-label {
+    font-size: 9.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #b0ada7;
+    margin-top: 2px;
+  }
+
+  /* Score breakdown */
+  .result-body { padding: 18px 24px 22px; }
+
+  .breakdown-title {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #b0ada7;
+    margin-bottom: 14px;
+  }
+
+  .score-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .score-row-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 84px;
+    flex-shrink: 0;
+  }
+
+  .score-row-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .score-row-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #3d3c39;
+  }
+
+  .score-track {
+    flex: 1;
+    height: 8px;
+    background: #f0efeb;
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .score-track-fill {
+    height: 100%;
+    border-radius: 100px;
+    width: 0;
+    transition: width 0.7s cubic-bezier(.22,1,.36,1);
+  }
+
+  .score-row-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a1916;
+    width: 48px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Insight strip */
+  .insight-strip {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .insight-card {
+    flex: 1;
+    background: #fafaf8;
+    border: 1px solid #ece9e3;
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+
+  .insight-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: #1a1916;
+    letter-spacing: -0.03em;
+    margin-bottom: 3px;
+  }
+
+  .insight-label {
+    font-size: 11px;
+    color: #b0ada7;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Bulk card ── */
+  .bulk-card {
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 16px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .bulk-left { display: flex; align-items: center; gap: 14px; }
+
+  .bulk-icon {
+    width: 38px;
+    height: 38px;
+    background: #f0efeb;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .bulk-title { font-size: 14px; font-weight: 500; color: #1a1916; margin-bottom: 2px; }
+  .bulk-desc  { font-size: 12.5px; color: #7c7971; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="home-layout">
+
+  <!-- Header -->
+  <div class="page-header">
+    <h1 class="page-title">Sentiment analyzer</h1>
+    <p class="page-sub">
+      <span class="live-dot"></span>
+      Model ready &nbsp;·&nbsp; Press <span class="kbd">⌘ Enter</span> to analyze
+    </p>
+  </div>
+
+  <!-- Example chips -->
+  <div class="tips-strip">
+    <button class="tip-chip tip-chip-pos" onclick="fillExample('Absolutely love this! Fast shipping, great build quality, and exactly as described. Would buy again without hesitation.')">
+      <span class="chip-dot" style="background:#2d6a4f"></span>Positive example
+    </button>
+    <button class="tip-chip tip-chip-neu" onclick="fillExample('It\'s okay. Does the job but nothing exceptional. Packaging was a bit plain and delivery took longer than expected.')">
+      <span class="chip-dot" style="background:#c9aa6b"></span>Neutral example
+    </button>
+    <button class="tip-chip tip-chip-neg" onclick="fillExample('Very disappointed. Stopped working after a week and customer support completely ignored my emails.')">
+      <span class="chip-dot" style="background:#c0392b"></span>Negative example
+    </button>
+  </div>
+
+  <!-- Analyzer -->
+  <div class="analyzer-card">
+    <form id="form">
+      <div class="analyzer-body">
+        <textarea
+          id="review"
+          name="review"
+          rows="7"
+          placeholder="Paste a product review here — or try one of the examples above…"
+        ></textarea>
+        <div class="char-counter" id="charCounter">0 / 2000</div>
+      </div>
+      <div class="analyzer-footer">
+        <div class="user-pill">
+          <div class="user-avatar">{{ user_email[0]|upper if user_email else '?' }}</div>
+          <span class="user-email-text">{{ user_email }}</span>
+        </div>
+        <div class="analyzer-actions">
+          <button class="btn btn-ghost" type="button" id="clearBtn">Clear</button>
+          <button class="btn btn-primary" type="submit" id="analyzeBtn">
+            <span class="spinner" id="spinner"></span>
+            Analyze →
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Result -->
+  <div class="result-panel" id="resultPanel">
+
+    <!-- Verdict banner -->
+    <div class="verdict-banner">
+      <div class="verdict-icon loading" id="verdictIcon">⏳</div>
+      <div class="verdict-text">
+        <div class="verdict-label">Sentiment detected</div>
+        <div class="verdict-sentiment loading" id="verdictSentiment">Analyzing…</div>
+        <div class="verdict-desc" id="verdictDesc">Please wait while the model processes your review.</div>
+      </div>
+      <div class="verdict-score-pill" id="verdictPill">
+        <div class="verdict-score-num" id="verdictNum">—</div>
+        <div class="verdict-score-label">Confidence</div>
+      </div>
+    </div>
+
+    <!-- Score breakdown -->
+    <div class="result-body">
+      <div class="breakdown-title">Score breakdown</div>
+      <div class="score-rows" id="scoresGrid" style="display:flex">
+        <div class="score-row">
+          <div class="score-row-label">
+            <div class="score-row-dot" style="background:#2d6a4f"></div>
+            <span class="score-row-name">Positive</span>
+          </div>
+          <div class="score-track">
+            <div class="score-track-fill" id="barPos" style="background:#2d6a4f"></div>
+          </div>
+          <div class="score-row-pct" id="scorePos">—</div>
+        </div>
+        <div class="score-row">
+          <div class="score-row-label">
+            <div class="score-row-dot" style="background:#c9aa6b"></div>
+            <span class="score-row-name">Neutral</span>
+          </div>
+          <div class="score-track">
+            <div class="score-track-fill" id="barNeu" style="background:#c9aa6b"></div>
+          </div>
+          <div class="score-row-pct" id="scoreNeu">—</div>
+        </div>
+        <div class="score-row">
+          <div class="score-row-label">
+            <div class="score-row-dot" style="background:#c0392b"></div>
+            <span class="score-row-name">Negative</span>
+          </div>
+          <div class="score-track">
+            <div class="score-track-fill" id="barNeg" style="background:#c0392b"></div>
+          </div>
+          <div class="score-row-pct" id="scoreNeg">—</div>
+        </div>
+      </div>
+
+      <!-- Insight strip -->
+      <div class="insight-strip" id="insightStrip" style="display:flex">
+        <div class="insight-card">
+          <div class="insight-val" id="insightTopScore">—</div>
+          <div class="insight-label">Top score</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-val" id="insightDominance">—</div>
+          <div class="insight-label">Dominance</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-val" id="insightCertainty">—</div>
+          <div class="insight-label">Certainty</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bulk upload -->
+  <div class="bulk-card">
+    <div class="bulk-left">
+      <div class="bulk-icon">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <rect x="2" y="2" width="14" height="14" rx="3" stroke="#7c7971" stroke-width="1.2"/>
+          <path d="M6 6h6M6 9h6M6 12h4" stroke="#7c7971" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="bulk-title">Analyze multiple reviews at once</div>
+        <div class="bulk-desc">Upload a CSV and get sentiment for every row in seconds.</div>
+      </div>
+    </div>
+    <a class="btn btn-outline" href="{{ url_for('upload_reviews_page') }}">Upload CSV →</a>
+  </div>
+
+</div>
+
+<script>
+  const form           = document.getElementById('form');
+  const review         = document.getElementById('review');
+  const clearBtn       = document.getElementById('clearBtn');
+  const analyzeBtn     = document.getElementById('analyzeBtn');
+  const resultPanel    = document.getElementById('resultPanel');
+  const charCounter    = document.getElementById('charCounter');
+
+  // verdict elements
+  const verdictIcon      = document.getElementById('verdictIcon');
+  const verdictSentiment = document.getElementById('verdictSentiment');
+  const verdictDesc      = document.getElementById('verdictDesc');
+  const verdictPill      = document.getElementById('verdictPill');
+  const verdictNum       = document.getElementById('verdictNum');
+
+  // score bar elements
+  const scoresGrid  = document.getElementById('scoresGrid');
+  const scorePos    = document.getElementById('scorePos');
+  const scoreNeu    = document.getElementById('scoreNeu');
+  const scoreNeg    = document.getElementById('scoreNeg');
+  const barPos      = document.getElementById('barPos');
+  const barNeu      = document.getElementById('barNeu');
+  const barNeg      = document.getElementById('barNeg');
+
+  // insight elements
+  const insightStrip      = document.getElementById('insightStrip');
+  const insightTopScore   = document.getElementById('insightTopScore');
+  const insightDominance  = document.getElementById('insightDominance');
+  const insightCertainty  = document.getElementById('insightCertainty');
+
+  const SENTIMENTS = {
+    positive: {
+      icon: '😊', color: 'positive',
+      descs: [
+        'The review expresses clear satisfaction and positive sentiment.',
+        'Strong positive language detected — great experience expressed.',
+        'The reviewer is happy with their purchase or experience.'
+      ]
+    },
+    negative: {
+      icon: '😞', color: 'negative',
+      descs: [
+        'The review conveys dissatisfaction or frustration.',
+        'Negative sentiment detected — the reviewer had a poor experience.',
+        'Critical language found — concerns or complaints expressed.'
+      ]
+    },
+    neutral: {
+      icon: '😐', color: 'neutral',
+      descs: [
+        'The review is balanced — neither strongly positive nor negative.',
+        'Mixed or matter-of-fact language detected in the review.',
+        'The reviewer shares observations without strong emotion.'
+      ]
+    }
+  };
+
+  review.addEventListener('input', () => {
+    const n = review.value.length;
+    charCounter.textContent = n + ' / 2000';
+    charCounter.classList.toggle('warn', n > 1700);
+  });
+
+  function fillExample(text) {
+    review.value = text;
+    review.dispatchEvent(new Event('input'));
+    review.focus();
+  }
+
+  function setLoading() {
+    verdictIcon.className      = 'verdict-icon loading';
+    verdictIcon.textContent    = '⏳';
+    verdictSentiment.className = 'verdict-sentiment loading';
+    verdictSentiment.textContent = 'Analyzing…';
+    verdictDesc.textContent    = 'Please wait while the model processes your review.';
+    verdictPill.className      = 'verdict-score-pill';
+    verdictNum.textContent     = '—';
+    scoresGrid.style.display   = 'none';
+    insightStrip.style.display = 'none';
+  }
+
+  function setResult(data) {
+    const s   = (data.sentiment || '').toLowerCase();
+    const cfg = SENTIMENTS[s] || { icon: '?', color: 'loading', descs: ['Result received.'] };
+
+    // Support { scores: { positive, neutral, negative } } OR flat { score: 0.997, sentiment: "positive" }
+    let pos = null, neu = null, neg = null;
+    if (data.scores && typeof data.scores === 'object') {
+      pos = data.scores.positive ?? null;
+      neu = data.scores.neutral  ?? null;
+      neg = data.scores.negative ?? null;
+    } else if (typeof data.score === 'number') {
+      const conf = data.score;
+      const rem  = (1 - conf) / 2;
+      if      (s === 'positive') { pos = conf; neu = rem; neg = rem; }
+      else if (s === 'negative') { neg = conf; pos = rem; neu = rem; }
+      else                       { neu = conf; pos = rem; neg = rem; }
+    }
+
+    const topVal = s === 'positive' ? pos : s === 'negative' ? neg : (neu ?? pos);
+    const topPct = topVal !== null ? topVal * 100 : null;
+
+    // verdict banner
+    verdictIcon.className        = 'verdict-icon ' + cfg.color;
+    verdictIcon.textContent      = cfg.icon;
+    verdictSentiment.className   = 'verdict-sentiment ' + cfg.color;
+    verdictSentiment.textContent = s ? s[0].toUpperCase() + s.slice(1) : 'Unknown';
+    verdictDesc.textContent      = cfg.descs[Math.floor(Math.random() * cfg.descs.length)];
+    verdictPill.className        = 'verdict-score-pill ' + cfg.color;
+    verdictNum.textContent       = topPct !== null ? Math.round(topPct) + '%' : '--';
+
+    // score bars -- always show
+    const fmt = v => v !== null ? (v * 100).toFixed(1) + '%' : '--';
+    scorePos.textContent = fmt(pos);
+    scoreNeu.textContent = fmt(neu);
+    scoreNeg.textContent = fmt(neg);
+    scoresGrid.style.display = 'flex';
+    barPos.style.width = '0'; barNeu.style.width = '0'; barNeg.style.width = '0';
+    setTimeout(() => {
+      barPos.style.width = pos !== null ? (pos * 100) + '%' : '0';
+      barNeu.style.width = neu !== null ? (neu * 100) + '%' : '0';
+      barNeg.style.width = neg !== null ? (neg * 100) + '%' : '0';
+    }, 60);
+
+    // insight strip
+    const allScores = [pos, neu, neg].filter(v => v !== null);
+    if (allScores.length > 1) {
+      const sorted    = [...allScores].sort((a, b) => b - a);
+      const dominance = sorted[0] - sorted[1];
+      const certainty = dominance > 0.5 ? 'High' : dominance > 0.25 ? 'Medium' : 'Low';
+      insightTopScore.textContent  = topPct !== null ? Math.round(topPct) + '%' : '--';
+      insightDominance.textContent = (dominance * 100).toFixed(1) + '%';
+      insightCertainty.textContent = certainty;
+      insightStrip.style.display   = 'flex';
+    }
+  }
+
+  function setError(msg) {
+    verdictIcon.className      = 'verdict-icon loading';
+    verdictIcon.textContent    = '⚠️';
+    verdictSentiment.className = 'verdict-sentiment loading';
+    verdictSentiment.textContent = 'Error';
+    verdictDesc.textContent    = msg || 'Something went wrong.';
+    verdictNum.textContent     = '—';
+    scoresGrid.style.display   = 'none';
+    insightStrip.style.display = 'none';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = review.value.trim();
+    if (!text) { review.focus(); return; }
+
+    resultPanel.style.display = 'block';
+    resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setLoading();
+    analyzeBtn.classList.add('loading');
+    analyzeBtn.disabled = true;
+
+    try {
+      const res  = await fetch('{{ url_for("predict") }}', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ review: text })
+      });
+      const data = await res.json();
+      if (res.ok) setResult(data);
+      else        setError(data.error || 'Unknown error');
+    } catch {
+      setError('Network error — could not reach the server.');
+    } finally {
+      analyzeBtn.classList.remove('loading');
+      analyzeBtn.disabled = false;
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    review.value = '';
+    review.dispatchEvent(new Event('input'));
+    resultPanel.style.display = 'none';
+    review.focus();
+  });
+
+  review.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') form.requestSubmit();
+  });
+</script>
+{% endblock %}

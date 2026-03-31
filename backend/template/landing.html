@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Sentiment Analyzer{% endblock %}
+{% block head %}
+<style>
+  /* Override body bg for landing */
+  body { background: #fafaf8; }
+
+  .landing-wrap {
+    min-height: calc(100vh - 57px - 65px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+  }
+
+  .landing-inner {
+    max-width: 580px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .landing-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #e9f2ee;
+    color: #2d6a4f;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 100px;
+    border: 1px solid #b7d9c9;
+    margin-bottom: 28px;
+  }
+
+  .landing-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2d6a4f;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .landing-headline {
+    font-size: clamp(36px, 6vw, 58px);
+    font-weight: 300;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: #1a1916;
+    margin-bottom: 20px;
+  }
+
+  .landing-headline em {
+    font-style: normal;
+    color: #2d6a4f;
+  }
+
+  .landing-sub {
+    font-size: 16px;
+    color: #7c7971;
+    line-height: 1.65;
+    max-width: 420px;
+    margin: 0 auto 36px;
+  }
+
+  .landing-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 48px;
+  }
+
+  .landing-actions .btn {
+    font-size: 15px;
+    padding: 11px 26px;
+    border-radius: 12px;
+  }
+
+  .landing-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 36px;
+    color: #d0cdc7;
+    font-size: 12px;
+  }
+  .landing-divider::before,
+  .landing-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e8e6e1;
+  }
+
+  .landing-features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    text-align: left;
+  }
+
+  .feature-item {
+    background: #fff;
+    border: 1px solid #e8e6e1;
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .feature-icon {
+    width: 32px;
+    height: 32px;
+    background: #e9f2ee;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .feature-icon svg { width: 16px; height: 16px; }
+
+  .feature-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #1a1916;
+    margin-bottom: 4px;
+  }
+
+  .feature-desc {
+    font-size: 12.5px;
+    color: #7c7971;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 520px) {
+    .landing-features { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="landing-wrap">
+  <div class="landing-inner">
+    <div class="landing-badge">
+      <div class="landing-badge-dot"></div>
+      Free to use · No credit card
+    </div>
+
+    <h1 class="landing-headline">
+      Understand what<br>your reviews <em>really</em> say
+    </h1>
+
+    <p class="landing-sub">
+      Paste any product review and get an instant sentiment analysis —
+      positive, neutral, or negative — powered by machine learning.
+    </p>
+
+    <div class="landing-actions">
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Create free account</a>
+      <a class="btn btn-ghost" href="{{ url_for('login') }}">Sign in →</a>
+    </div>
+
+    <div class="landing-divider">what you get</div>
+
+    <div class="landing-features">
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M2 8h12M8 2v12" stroke="#2d6a4f" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="feature-title">Single review analysis</div>
+        <div class="feature-desc">Get sentiment with confidence scores in under a second.</div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="12" height="3" rx="1" fill="#2d6a4f" opacity="0.3"/>
+            <rect x="2" y="7" width="12" height="3" rx="1" fill="#2d6a4f" opacity="0.6"/>
+            <rect x="2" y="12" width="8" height="2" rx="1" fill="#2d6a4f"/>
+          </svg>
+        </div>
+        <div class="feature-title">Bulk CSV upload</div>
+        <div class="feature-desc">Analyze hundreds of reviews at once, download results.</div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="5.5" stroke="#2d6a4f" stroke-width="1.5"/>
+            <path d="M5.5 8l2 2 3-3" stroke="#2d6a4f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="feature-title">REST API access</div>
+        <div class="feature-desc">Integrate directly with <code style="font-family:monospace;font-size:11px;background:#f0efeb;padding:1px 4px;border-radius:3px">/predict</code> in your own apps.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

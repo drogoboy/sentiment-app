@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Categories · Sentiment{% endblock %}
+{% block head %}
+<style>
+  .cats-layout { max-width: 980px; margin: 0 auto; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-size: 26px; font-weight: 500; letter-spacing: -0.025em; color: #1a1916; margin-bottom: 5px; }
+  .page-sub   { font-size: 14px; color: #7c7971; }
+
+  /* Stats strip */
+  .stats-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 36px; }
+  .stat-card { background:#fff; border:1px solid #e8e6e1; border-radius:14px; padding:18px 20px; text-align:center; }
+  .stat-val  { font-family:'DM Mono',monospace; font-size:28px; font-weight:500; color:#1a1916; letter-spacing:-0.03em; line-height:1; }
+  .stat-label{ font-size:11.5px; font-weight:500; text-transform:uppercase; letter-spacing:0.05em; color:#b0ada7; margin-top:6px; }
+
+  /* Group sections */
+  .group-section { margin-bottom: 40px; }
+  .group-header  { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .group-title   { font-size:13px; font-weight:500; text-transform:uppercase; letter-spacing:0.07em; color:#b0ada7; }
+  .group-line    { flex:1; height:1px; background:#e8e6e1; }
+  .group-count   { font-size:12px; color:#c0bdb7; }
+
+  /* Category grid */
+  .cat-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:12px; }
+
+  .cat-card {
+    background:#fff; border:1px solid #e8e6e1; border-radius:18px;
+    padding:22px 20px 18px; text-decoration:none;
+    display:flex; flex-direction:column; gap:14px;
+    transition:border-color .15s, box-shadow .15s, transform .13s;
+    position:relative; overflow:hidden;
+  }
+  .cat-card:hover {
+    border-color:#b7d9c9;
+    box-shadow:0 6px 22px rgba(45,106,79,.10);
+    transform:translateY(-2px); text-decoration:none;
+  }
+
+  .cat-card-top { display:flex; align-items:flex-start; justify-content:space-between; }
+
+  .cat-icon {
+    width:48px; height:48px; border-radius:13px; background:#f0efeb;
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+    transition:background .15s;
+  }
+  .cat-card:hover .cat-icon { background:#e9f2ee; }
+
+  .cat-count-badge {
+    font-size:11px; font-weight:500;
+    background:#f0efeb; color:#7c7971;
+    padding:3px 9px; border-radius:100px;
+  }
+
+  .cat-name { font-size:15px; font-weight:500; color:#1a1916; letter-spacing:-0.01em; margin-bottom:3px; }
+  .cat-desc { font-size:12.5px; color:#7c7971; line-height:1.5; }
+
+  .cat-footer {
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top:13px; border-top:1px solid #f0efeb; margin-top:auto;
+  }
+  .cat-top-label { font-size:10px; font-weight:500; text-transform:uppercase; letter-spacing:0.05em; color:#b0ada7; margin-bottom:2px; }
+  .cat-top-name  { font-size:12.5px; font-weight:500; color:#2d6a4f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px; }
+  .cat-top-empty { font-size:12px; color:#c0bdb7; font-style:italic; }
+
+  .cat-arrow {
+    width:30px; height:30px; border-radius:50%;
+    background:#f0efeb; display:flex; align-items:center; justify-content:center;
+    font-size:13px; color:#7c7971; flex-shrink:0;
+    transition:background .15s, color .15s;
+  }
+  .cat-card:hover .cat-arrow { background:#e9f2ee; color:#2d6a4f; }
+
+  @media(max-width:520px){
+    .cat-grid   { grid-template-columns:1fr 1fr; }
+    .stats-strip{ grid-template-columns:1fr; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cats-layout">
+
+  <div class="page-header">
+    <h1 class="page-title">Product categories</h1>
+    <p class="page-sub">Select a category to see all products ranked from highest to lowest sentiment score.</p>
+  </div>
+
+  <!-- Global stats -->
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="stat-val">{{ total_products }}</div>
+      <div class="stat-label">Total products</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">{{ total_reviews }}</div>
+      <div class="stat-label">Total reviews</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">{{ total_categories }}</div>
+      <div class="stat-label">Categories</div>
+    </div>
+  </div>
+
+  <!-- Grouped category sections -->
+  {% for group_name in group_order %}
+  {% set cats = groups[group_name] %}
+  <div class="group-section">
+    <div class="group-header">
+      <span class="group-title">{{ group_name }}</span>
+      <div class="group-line"></div>
+      <span class="group-count">{{ cats | length }} categories</span>
+    </div>
+
+    <div class="cat-grid">
+      {% for cat in cats %}
+      <a class="cat-card" href="{{ url_for('categories.category_detail', slug=cat.slug) }}">
+        <div class="cat-card-top">
+          <div class="cat-icon">{{ cat.icon }}</div>
+          <span class="cat-count-badge">{{ cat.product_count }} product{% if cat.product_count != 1 %}s{% endif %}</span>
+        </div>
+        <div>
+          <div class="cat-name">{{ cat.name }}</div>
+          <div class="cat-desc">{{ cat.description }}</div>
+        </div>
+        <div class="cat-footer">
+          <div>
+            {% if cat.top_product %}
+              <div class="cat-top-label">Top rated</div>
+              <div class="cat-top-name">{{ cat.top_product }}</div>
+            {% else %}
+              <div class="cat-top-empty">No products yet</div>
+            {% endif %}
+          </div>
+          <div class="cat-arrow">→</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

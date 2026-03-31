@@ -1,0 +1,31 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Environment variables / secrets (VERY IMPORTANT)
+.env
+*.env
+
+# ML Model files (large files)
+*.joblib
+*.pkl
+
+# Generated plot images (created at runtime)
+backend/static/plots/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
